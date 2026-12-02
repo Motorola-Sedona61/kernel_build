@@ -1,0 +1,8 @@
+{
+  "device": "corfur",
+  "dtbo": [
+    "blair-corfur-dvt1b-overlay.dtbo",
+    "blair-corfur-dvt1d-overlay.dtbo"
+  ],
+  "dtb_delete": []
+}

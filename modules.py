@@ -80,6 +80,8 @@ def build_all(b):
         rhodep(b,common,top)
     if b.board=='BANGKK':
         bangkk(b,common,top)
+    if b.board=='CORFUR':
+        corfur(b,common,top)
     camera=t/'camera'
     flags=WARN+' -DCONFIG_CAM_SENSOR_LEGACY_PROBE_RESERVED=1 -DCONFIG_CAMERA_FLASH_IIC_COMPATIBLE=1 -DCONFIG_MOT_SENSOR_PRE_POWERUP=1'
     variables={}
@@ -145,3 +147,21 @@ def bangkk(b,common,top):
     module('power/mmi_parallel_charger_iio')
     # rbs_fod_mmi always reports through mmi_relay, which peripherals builds.
     module('input/misc/rbs_fod_mmi',CONFIG_MMI_RELAY='y')
+
+
+def corfur(b,common,top):
+    d=b.mmi/'drivers'
+    def module(name, symbols=common, **options):
+        b.module(d/name,flags=WARN+' -Wno-error=unused-but-set-variable',
+                 ANDROID_BUILD_TOP=top,TOP=top,TARGET_PRODUCT='corfur_g',KBUILD_EXTRA_SYMBOLS=symbols,**options)
+    module('input/touchscreen/touchscreen_mmi',CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y')
+    touchscreen=d/'input/touchscreen/touchscreen_mmi/Module.symvers'
+    module('input/touchscreen/focaltech_v2_mmi',f'{common} {touchscreen}',
+           CONFIG_INPUT_TOUCHSCREEN_MMI='y',CONFIG_INPUT_FOCALTECH_0FLASH_MMI_IC_NAME='ft3519',
+           CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y')
+    module('input/touchscreen/goodix_gtx8_v1510_mmi',f'{common} {touchscreen}',
+           CONFIG_INPUT_TOUCHSCREEN_MMI='y',CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y')
+    module('power/mmi_sc8549')
+    module('power/mmi_parallel_charger_iio')
+    module('nfc/st21nfc')
+    module('regulator/wl2866d')

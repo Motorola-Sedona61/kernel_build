@@ -1,0 +1,7 @@
+blocklist utags
+blocklist fpsensor_spi_tee
+blocklist goodix_fod_mmi
+blocklist fpc1020_mmi
+blocklist mmi_smbcharger_iio
+blocklist qpnp_adaptive_charge
+blocklist mmi_parallel_charger_iio
