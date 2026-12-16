@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Export the UAPI layout used by the legacy APR/Q6 Android HALs."""
+"""Export the UAPI layout used by each board's Android HALs."""
 import os
 from pathlib import Path
 import shutil
@@ -47,7 +47,8 @@ def stage_headers(b, dest):
         for path in [b.dev/'display/include/uapi',b.dev/'graphics/include/uapi',
                      b.dev/'securemsm/include/uapi',b.dev/'dsp/include/uapi']:
             if path.exists():shutil.copytree(path,headers,dirs_exist_ok=True)
-        audio=b.kernel/'techpack/audio/include/uapi/audio'
+        audio=((b.tech/'audio') if b.board == 'MALMO' else
+               (b.kernel/'techpack/audio'))/'include/uapi/audio'
         shutil.copytree(audio,headers,dirs_exist_ok=True)
         for header in audio.rglob('*.h'):
             rel=header.relative_to(audio)
@@ -59,11 +60,16 @@ def stage_headers(b, dest):
     ipa=b.tech/'dataipa/drivers/platform/msm/include/uapi'
     shutil.copytree(ipa,headers,dirs_exist_ok=True)
     shutil.copy2(Path(__file__).parent/'include/linux/rmnet_data.h',headers/'linux/rmnet_data.h')
-    with (headers/'linux/msm_audio.h').open('a') as f:
-        f.write('\n#ifndef IOCTL_MAP_PHYS_ADDR\n'
-                '#define IOCTL_MAP_PHYS_ADDR _IOW(AUDIO_IOCTL_MAGIC, 97, int)\n'
-                '#define IOCTL_UNMAP_PHYS_ADDR _IOW(AUDIO_IOCTL_MAGIC, 98, int)\n'
-                '#endif\n')
+    if b.board == 'MALMO':
+        nfc=headers/'linux/nfc'
+        nfc.mkdir(exist_ok=True)
+        shutil.copy2(Path(__file__).parent/'include/linux/nfcinfo.h',nfc/'nfcinfo.h')
+    if b.board != 'MALMO':
+        with (headers/'linux/msm_audio.h').open('a') as f:
+            f.write('\n#ifndef IOCTL_MAP_PHYS_ADDR\n'
+                    '#define IOCTL_MAP_PHYS_ADDR _IOW(AUDIO_IOCTL_MAGIC, 97, int)\n'
+                    '#define IOCTL_UNMAP_PHYS_ADDR _IOW(AUDIO_IOCTL_MAGIC, 98, int)\n'
+                    '#endif\n')
     version={}
     for line in (b.kernel/'Makefile').read_text().splitlines():
         if ' = ' in line:
@@ -72,6 +78,7 @@ def stage_headers(b, dest):
     (headers/'Makefile').write_text(''.join(key+' = '+version[key]+'\n' for key in ('VERSION','PATCHLEVEL','SUBLEVEL')))
     (headers/'Kbuild').write_text('# SPDX-License-Identifier: GPL-2.0-only WITH Linux-syscall-note\nheader-y += display/\n')
     config=headers/'arch/arm64/configs';config.mkdir(parents=True)
-    shutil.copy2(b.kout/'.config',config/'fogos_prebuilt_defconfig')
+    defconfig='malmo_prebuilt_defconfig' if b.board == 'MALMO' else 'fogos_prebuilt_defconfig'
+    shutil.copy2(b.kout/'.config',config/defconfig)
     with tarfile.open(dest/'kernel-uapi-headers.tar.gz','w:gz') as archive:
         archive.add(headers,arcname='usr/include')

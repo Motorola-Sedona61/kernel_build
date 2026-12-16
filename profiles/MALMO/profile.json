@@ -1,0 +1,12 @@
+{
+  "device": "malmo",
+  "dtb": "blair-malmo-base.dtb",
+  "dtbo": [
+    "blair-malmo-evb-overlay.dtbo"
+  ],
+  "dtb_delete": [],
+  "modules_optional": [
+    "goodix_fod_mmi.ko",
+    "anc_fps_mmi.ko"
+  ]
+}
