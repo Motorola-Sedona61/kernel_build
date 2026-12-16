@@ -1,4 +1,3 @@
-sched-walt.ko
 qcom_ipc_logging.ko
 qcom-mpm.ko
 irq-qcom-mpm.ko
