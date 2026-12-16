@@ -161,9 +161,11 @@ def malmo(b,common,top):
                  ANDROID_BUILD_TOP=top,TOP=top,TARGET_PRODUCT='malmo_g',
                  KBUILD_EXTRA_SYMBOLS=symbols,**options)
     audio=b.tech/'audio'
-    b.module(audio,flags=WARN+' -DCONFIG_SND_SOC_FS1815=1', AUDIO_ROOT=audio, MODNAME='audio_dlkm',
+    b.module(audio,flags=WARN+' -DCONFIG_SND_SOC_FS1815=1 -DCONFIG_MALMO_MIC_20K=1',
+             AUDIO_ROOT=audio, MODNAME='audio_dlkm',
              KERNEL_SRC=b.kernel, BOARD_PLATFORM='blair', CONFIG_ARCH_BLAIR='y',
-             CONFIG_SND_SOC_HOLI='m',CONFIG_SND_SOC_FS1815='m')
+             CONFIG_SND_SOC_HOLI='m',CONFIG_SND_SOC_FS1815='m',
+             CONFIG_MALMO_MIC_20K='y')
     module('power/mmi_charger')
     charger=d/'power/mmi_charger/Module.symvers'
     module('power/mmi_sc8541_iio')

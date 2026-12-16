@@ -44,6 +44,8 @@ class MalmoBuildTest(unittest.TestCase):
         calls = {str(c.args[0].relative_to(b.tech)): c.kwargs for c in b.module.call_args_list}
         self.assertIn('audio', calls)
         self.assertEqual(calls['audio']['CONFIG_ARCH_BLAIR'], 'y')
+        self.assertEqual(calls['audio']['CONFIG_MALMO_MIC_20K'], 'y')
+        self.assertIn('-DCONFIG_MALMO_MIC_20K=1', calls['audio']['flags'])
         for sensor in ('goodix_fod_mmi', 'anc_fps_mmi'):
             path = 'motorola-kernel-modules/drivers/input/misc/' + sensor
             self.assertEqual(calls[path]['CONFIG_MMI_RELAY'], 'y')
