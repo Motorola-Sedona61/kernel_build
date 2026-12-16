@@ -75,6 +75,7 @@ def build_all(b):
     for link,target in ((top/'motorola/kernel/modules',b.mmi),(top/'kernel_platform/common',k)):
         if not link.exists():link.symlink_to(target,target_is_directory=True)
     for name in ('moto_binder','moto_mmap_fault','power/wakeup_sources','moto_f_usbnet','moto_netopt/con_dfpar'):
+        if b.board=='MALMO' and name=='moto_binder':continue
         b.module(b.mmi/'drivers'/name,flags=WARN,ANDROID_BUILD_TOP=top)
     if b.board=='RHODEP':
         rhodep(b,common,top)
