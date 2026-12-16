@@ -105,6 +105,8 @@ class Build:
             raise RuntimeError('Missing Malmo GPR/SPF audio source: '+str(self.tech/'audio'))
         if self.board == 'MALMO' and not (self.tech/'dt-nfc/nxp/blair-nfc-malmo.dts').is_file():
             raise RuntimeError('Missing Malmo NFC device trees: '+str(self.tech/'dt-nfc'))
+        if self.profile.get('system_dlkm') and shutil.which('depmod', path=self.env['PATH']) is None:
+            raise RuntimeError('Missing build dependency: depmod')
 
     def configure_and_build_kernel(self):
         config = self.kernel/'arch/arm64/configs'

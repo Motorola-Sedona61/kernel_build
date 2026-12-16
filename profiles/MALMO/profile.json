@@ -8,5 +8,9 @@
   "modules_optional": [
     "goodix_fod_mmi.ko",
     "anc_fps_mmi.ko"
-  ]
+  ],
+  "system_dlkm": {
+    "modules_load": "modules.load.system",
+    "modules_blocklist": "modules.blocklist.system"
+  }
 }
