@@ -72,6 +72,41 @@ def merge_dt(b, dest):
            *[b.kout/'arch/arm64/boot/dts/vendor/qcom'/name for name in b.profile['dtbo']]])
 
 
+def stage_system_dlkm(b, dest, protected):
+    config=b.profile.get('system_dlkm')
+    if not config:return
+    release=(b.kout/'include/config/kernel.release').read_text().strip()
+    if not release:raise RuntimeError('Kernel release is empty')
+    root=dest/'.system-dlkm'
+    modules=root/'lib/modules'/release
+    modules.mkdir(parents=True,exist_ok=True)
+    load=names(b.profile_dir/config['modules_load'])
+    seen=set()
+    for name in load:
+        relative=Path(name)
+        if relative.is_absolute() or '..' in relative.parts or relative.parts[:1]!=('kernel',) or relative.suffix!='.ko':
+            raise RuntimeError('Invalid system_dlkm module path: '+name)
+        if name in seen:raise RuntimeError('Duplicate system_dlkm module path: '+name)
+        seen.add(name)
+        source=b.available.get(key(relative.name))
+        if source is None:raise RuntimeError('Required system_dlkm module was not built: '+relative.name)
+        target=modules/relative
+        target.parent.mkdir(parents=True,exist_ok=True)
+        install_module(b,source,target,protected)
+    load_text=''.join(name+'\n' for name in load)
+    (modules/'modules.load').write_text(load_text)
+    (modules/'modules.order').write_text(load_text)
+    for name in ('modules.builtin','modules.builtin.modinfo'):
+        source=b.kout/name
+        if source.is_file():shutil.copy2(source,modules/name)
+    blocklist=config.get('modules_blocklist')
+    if blocklist:shutil.copy2(b.profile_dir/blocklist,modules/'modules.blocklist')
+    b.run(['depmod','-b',root,release])
+    (root/'lib/modules').rename(dest/'system_dlkm')
+    shutil.rmtree(root)
+    (dest/'kernel.release').write_text(release+'\n')
+
+
 def stage(b):
     dest=b.prebuilt.with_name(b.prebuilt.name+'.building')
     if dest.exists():shutil.rmtree(dest)
@@ -87,11 +122,15 @@ def stage(b):
                              b.profile.get('modules_optional',[]),b.available)
     protected=set(re.findall(r'"([^"]+)"',(b.kout/'include/generated/gki_module_protected_exports.h').read_text()))
     for source in all_modules:install_module(b,source,dest/'vendor_modules'/source.name,protected)
+    stage_system_dlkm(b,dest,protected)
     for source in early:shutil.copy2(dest/'vendor_modules'/source.name,dest/'modules'/source.name)
     (dest/'modules.load.recovery').write_text(''.join(p.name+'\n' for p in early))
     # The board load list preserves modules intentionally delegated to vendor init.
     (dest/'modules.load.vendor').write_text(''.join(p.name+'\n' for p in vendor))
     shutil.copy2(b.profile_dir/'modules.blocklist',dest/'modules.blocklist')
+    if b.board == 'MALMO':
+        shutil.copy2(dest/'modules.load.recovery',dest/'modules.load.vendor_boot')
+        shutil.copy2(dest/'modules.blocklist',dest/'modules.blocklist.recovery')
     merge_dt(b,dest)
     from headers import stage_headers
     stage_headers(b,dest)
