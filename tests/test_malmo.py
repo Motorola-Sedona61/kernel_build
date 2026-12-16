@@ -72,7 +72,7 @@ class MalmoBuildTest(unittest.TestCase):
         profile = root / 'build/profiles/MALMO'
         for name in ('modules.load.vendor', 'modules.load.recovery'):
             modules = (profile / name).read_text().splitlines()
-            self.assertFalse({'sched-walt.ko', 'moto_sched.ko'}.intersection(modules))
+            self.assertFalse({'sched-walt.ko', 'moto_sched.ko', 'moto_binder.ko'}.intersection(modules))
 
 
 if __name__ == '__main__':
