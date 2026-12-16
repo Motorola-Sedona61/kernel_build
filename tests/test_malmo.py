@@ -48,6 +48,7 @@ class MalmoBuildTest(unittest.TestCase):
             path = 'motorola-kernel-modules/drivers/input/misc/' + sensor
             self.assertEqual(calls[path]['CONFIG_MMI_RELAY'], 'y')
         self.assertIn('motorola-kernel-modules/drivers/input/touchscreen/focaltech_touch_v3_4', calls)
+        self.assertIn('motorola-kernel-modules/drivers/watchdogtest', calls)
 
     def test_sensor_modules_are_packaged_without_preloading(self):
         profile_dir = Path(__file__).resolve().parents[1] / 'profiles/MALMO'

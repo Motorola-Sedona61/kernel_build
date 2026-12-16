@@ -189,3 +189,4 @@ def malmo(b,common,top):
     module('moto_swap',CONFIG_HYBRIDSWAP_ZRAM='y',CONFIG_HYBRIDSWAP='y',
            CONFIG_HYBRIDSWAP_SWAPD='y',CONFIG_HYBRIDSWAP_CORE='y')
     module('moto_sched',CONFIG_MOTO_MUTEX_INHERIT='y',CONFIG_MOTO_RWSEM_INHERIT='y')
+    module('watchdogtest')
