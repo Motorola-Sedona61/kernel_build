@@ -1,3 +1,4 @@
+watchdogtest.ko
 msm_sysstats.ko
 phy-qcom-ufs-qmp-v4.ko
 pwm-qti-lpg.ko
@@ -184,7 +185,6 @@ msm_drm.ko
 frpc-adsprpc.ko
 cdsp-loader.ko
 msm-mmrm.ko
-mmrm_test_module.ko
 nfc_nci.ko
 qseecom_dlkm.ko
 msm_video.ko
@@ -192,7 +192,6 @@ utags.ko
 mmi_annotate.ko
 mmi_info.ko
 moto_f_usbnet.ko
-watchdogtest.ko
 mmi_charger.ko
 wakeup_sources.ko
 sensors_class.ko
