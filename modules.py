@@ -80,11 +80,16 @@ def build_all(b):
         rhodep(b,common,top)
     if b.board=='BANGKK':
         bangkk(b,common,top)
+    if b.board=='MALMO':
+        malmo(b,common,top)
     camera=t/'camera'
     flags=WARN+' -DCONFIG_CAM_SENSOR_LEGACY_PROBE_RESERVED=1 -DCONFIG_CAMERA_FLASH_IIC_COMPATIBLE=1 -DCONFIG_MOT_SENSOR_PRE_POWERUP=1'
     variables={}
     if b.board=='RHODEP':
         flags+=' -DCONFIG_CAMERA_FLASH_PWM=1';variables['CONFIG_CAMERA_FLASH_PWM']='y'
+    if b.board=='MALMO':
+        flags+=' -DCONFIG_CAM_SENSOR_PROBE_RETRY=1 -DCONFIG_MOT_OIS_EARLY_UPGRADE_FW=1'
+        variables['CONFIG_MOT_SENSOR_PRE_POWERUP']='y'
     b.run(['make','-C',camera,'cam_generated_h'])
     b.module(camera,flags=flags,CAMERA_KERNEL_ROOT=camera,KERNEL_ROOT=k,MODNAME='camera',**variables)
     includes=sorted(set(str(x.parent) for x in camera.rglob('*.h')))
@@ -145,3 +150,42 @@ def bangkk(b,common,top):
     module('power/mmi_parallel_charger_iio')
     # rbs_fod_mmi always reports through mmi_relay, which peripherals builds.
     module('input/misc/rbs_fod_mmi',CONFIG_MMI_RELAY='y')
+
+
+def malmo(b,common,top):
+    """Malmo's GPR audio, optical sensors and board peripherals."""
+    d=b.mmi/'drivers'
+    def module(name, symbols=common, flags='', **options):
+        b.module(d/name,flags=WARN+' -Wno-error=unused-but-set-variable '+flags,
+                 ANDROID_BUILD_TOP=top,TOP=top,TARGET_PRODUCT='malmo_g',
+                 KBUILD_EXTRA_SYMBOLS=symbols,**options)
+    audio=b.tech/'audio'
+    b.module(audio,flags=WARN+' -DCONFIG_SND_SOC_FS1815=1', AUDIO_ROOT=audio, MODNAME='audio_dlkm',
+             KERNEL_SRC=b.kernel, BOARD_PLATFORM='blair', CONFIG_ARCH_BLAIR='y',
+             CONFIG_SND_SOC_HOLI='m',CONFIG_SND_SOC_FS1815='m')
+    module('power/mmi_charger')
+    charger=d/'power/mmi_charger/Module.symvers'
+    module('power/mmi_sc8541_iio')
+    module('power/mmi_parallel_charger_iio')
+    module('power/qpnp_adaptive_charge',f'{common} {charger}',CONFIG_USE_MMI_CHARGER='y')
+    module('input/touchscreen/touchscreen_mmi',CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y',
+           CONFIG_BOARD_USES_DOUBLE_TAP_CTRL='y')
+    touchscreen=d/'input/touchscreen/touchscreen_mmi/Module.symvers'
+    module('input/touchscreen/goodix_berlin_mmi',f'{common} {touchscreen}',
+           CONFIG_INPUT_TOUCHSCREEN_MMI='y',CONFIG_TOUCHSCREEN_GOODIX_BRL_SPI='y',
+           CONFIG_GTP_FOD='y',CONFIG_GTP_LIMIT_USE_SUPPLIER='y',CONFIG_GOODIX_ESD_ENABLE='y',
+           CONFIG_GTP_LAST_TIME='y',CONFIG_BOARD_USES_DOUBLE_TAP_CTRL='y',
+           CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y')
+    module('input/touchscreen/focaltech_touch_v3_4',f'{common} {touchscreen}',
+           CONFIG_INPUT_TOUCHSCREEN_MMI='y',CONFIG_INPUT_FOCAL_IC_NAME='ft3681',
+           CONFIG_INPUT_FOCALTECH_V3_MMI_ENABLE_DOUBLE_TAP='y',CONFIG_FTS_DOUBLE_TAP_CONTROL='y',
+           CONFIG_FTS_SUPPORT_HIGH_RESOLUTION='y',CONFIG_FTS_VDD_GPIO_CONTROL='y',
+           CONFIG_FTS_LAST_TIME='y',CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS='y')
+    # Package both drivers; vendor init selects exactly one after reading SKU.
+    for name in ('goodix_fod_mmi','anc_fps_mmi'):
+        module('input/misc/'+name,CONFIG_MMI_RELAY='y')
+    module('misc/awinic/haptic_hv_qcom_v1.5.0')
+    module('nfc/sn2xx',flags='-I'+str(Path(__file__).parent/'include'))
+    module('moto_swap',CONFIG_HYBRIDSWAP_ZRAM='y',CONFIG_HYBRIDSWAP='y',
+           CONFIG_HYBRIDSWAP_SWAPD='y',CONFIG_HYBRIDSWAP_CORE='y')
+    module('moto_sched')

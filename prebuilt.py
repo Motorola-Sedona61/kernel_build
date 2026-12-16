@@ -45,12 +45,17 @@ def install_module(b,source,target,protected):
 
 
 def merge_dt(b, dest):
-    source=b.kout/'arch/arm64/boot/dts/vendor/qcom/blair-moto-fogos-base.dtb'
-    result=dest/'dtb/blair-moto-fogos-base.dtb'
+    base=b.profile.get('dtb', 'blair-moto-fogos-base.dtb')
+    source=b.kout/'arch/arm64/boot/dts/vendor/qcom'/base
+    result=dest/'dtb'/base
     work=b.out/b.board/'dt';work.mkdir(parents=True,exist_ok=True)
     sources=[b.tech/'dt-video/blair-vidc.dts',b.tech/'dt-bt/blair-bt.dts',
-             b.tech/'dt-wlan/blair-cnss.dts',b.tech/'dt-data/blair-ipa.dts',
-             b.kernel/'arch/arm64/boot/dts/vendor/qcom/blair-fogos-tech-fixups.dts']
+              b.tech/'dt-wlan/blair-cnss.dts',b.tech/'dt-data/blair-ipa.dts',
+              *([] if b.board == 'MALMO' else
+                [b.kernel/'arch/arm64/boot/dts/vendor/qcom/blair-fogos-tech-fixups.dts'])]
+    if b.board == 'MALMO':
+        sources += [b.tech/'dt-nfc/nxp/blair-nfc.dts',
+                    b.tech/'dt-nfc/nxp/blair-nfc-malmo.dts']
     overlays=[]
     for index,dts in enumerate(sources):
         pp=work/(str(index)+'.dts');overlay=work/(str(index)+'.dtbo')
@@ -78,7 +83,8 @@ def stage(b):
     for line in names(b.profile_dir/'modules.blocklist'):
         parts=line.split()
         if len(parts)==2 and parts[0]=='blocklist' and key(parts[1]) in b.available:blocked.append(parts[1])
-    all_modules=module_order([p.name for p in vendor+early]+blocked,b.available)
+    all_modules=module_order([p.name for p in vendor+early]+blocked+
+                             b.profile.get('modules_optional',[]),b.available)
     protected=set(re.findall(r'"([^"]+)"',(b.kout/'include/generated/gki_module_protected_exports.h').read_text()))
     for source in all_modules:install_module(b,source,dest/'vendor_modules'/source.name,protected)
     for source in early:shutil.copy2(dest/'vendor_modules'/source.name,dest/'modules'/source.name)

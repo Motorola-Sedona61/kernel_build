@@ -15,11 +15,12 @@ HERE = Path(__file__).resolve().parent
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('board', type=str.upper, choices=('FOGOS', 'RHODEP', 'BANGKK'))
+    p.add_argument('board', type=str.upper, choices=('FOGOS', 'RHODEP', 'BANGKK', 'MALMO'))
     p.add_argument('--workspace', type=Path, default=HERE.parent)
     p.add_argument('-j', '--jobs', type=int, default=min(os.cpu_count() or 1, 192))
     p.add_argument('--llvm', type=Path, default=Path(os.environ.get('LLVM_DIR', '/usr/lib/llvm-18/bin')))
     p.add_argument('--prebuilt', type=Path, help='Output directory; default prebuilt/BOARD/6.1')
+    p.add_argument('--out', type=Path, help='Reuse an existing build output root; default WORKSPACE/out')
     p.add_argument('--android-tree', type=Path, help='Also install under device/motorola/DEVICE-kernel/6.1')
     p.add_argument('--plan', action='store_true', help='Print the build steps without executing them')
     args = p.parse_args()
@@ -39,7 +40,7 @@ class Build:
         self.dev = self.root / 'development'
         self.tech = self.dev / 'mmi-w1uos'
         self.mmi = self.tech / 'motorola-kernel-modules'
-        self.out = self.root / 'out'
+        self.out = (args.out or self.root / 'out').resolve()
         self.kout = self.out / 'kernel'
         self.collect_dir = self.out / self.board / 'modules'
         self.prebuilt = (args.prebuilt or self.root / 'prebuilt' / self.board / '6.1').resolve()
@@ -100,16 +101,21 @@ class Build:
                      self.root/'tools/libufdt/utils/src/mkdtboimg.py'):
             if not path.exists():
                 raise RuntimeError('Missing manifest project: '+str(path)+'; run repo sync')
+        if self.board == 'MALMO' and not (self.tech/'audio/Makefile').is_file():
+            raise RuntimeError('Missing Malmo GPR/SPF audio source: '+str(self.tech/'audio'))
+        if self.board == 'MALMO' and not (self.tech/'dt-nfc/nxp/blair-nfc-malmo.dts').is_file():
+            raise RuntimeError('Missing Malmo NFC device trees: '+str(self.tech/'dt-nfc'))
 
     def configure_and_build_kernel(self):
         config = self.kernel/'arch/arm64/configs'
         self.run(['bash', self.kernel/'scripts/kconfig/merge_config.sh', '-m', '-O', self.kout,
                   config/'gki_defconfig', config/'vendor/blair_GKI.config',
                   config/'vendor/ext_config/moto-blair.config',
-                  config/'vendor/ext_config/moto-blair-fogos.config'])
+                  config/('vendor/ext_config/moto-blair-malmo.config' if self.board == 'MALMO'
+                          else 'vendor/ext_config/moto-blair-fogos.config')])
         self.make('olddefconfig')
         dt = 'vendor/qcom/'
-        self.make('Image', 'modules', dt+'blair-moto-fogos-base.dtb',
+        self.make('Image', 'modules', dt+self.profile.get('dtb', 'blair-moto-fogos-base.dtb'),
                   *[dt+name for name in self.profile['dtbo']])
         self.collect(self.kout)
 
